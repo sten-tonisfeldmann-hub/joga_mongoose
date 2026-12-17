@@ -33,7 +33,7 @@ class ArticleRepository {
         .sort({ published: -1 })
         .lean());
 
-    findBySlug = async (slug) => mapArticle(await this.ArticleModel.findOne({ slug })
+    findBySlug  = async (slug) => mapArticle(await this.ArticleModel.findOne({ slug })
         .populate({ path: 'author_id', select: 'name' })
         .lean());
 
