@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const ArticleController = require('../ArticleController');
 
 const articleFields = ['name', 'slug', 'image', 'body', 'published', 'author_id'];
 
@@ -8,9 +9,9 @@ function pickArticleFields(body) {
         .map((field) => [field, body[field]]));
 }
 
-class ArticleAdminController {
+class ArticleAdminController extends ArticleController {
     constructor(articleService) {
-        this.articleService = articleService;
+        super(articleService);
     }
 
     createArticle = async (req, res, next) => {
