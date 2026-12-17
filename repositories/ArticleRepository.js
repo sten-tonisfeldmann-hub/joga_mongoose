@@ -1,47 +1,52 @@
 const mapToEntity = require('../utils/mapToEntity');
+const Tag = require('../models/Tag');
 
-const mapArticle = (article) => {
+const mapArticle = (article, { author = false, tags = false } = {}) => {
     if (!article) {
         return null;
     }
 
-    const author = article.author_id && typeof article.author_id === 'object'
-        && Object.hasOwn(article.author_id, 'name')
-        ? mapToEntity(article.author_id)
-        : null;
-    const mapped = mapToEntity({
-        ...article,
-        author_id: author ? author.id : article.author_id ? String(article.author_id) : undefined,
-    });
-
-    if (author) {
-        mapped.author = author;
-    }
-
-    return mapped;
+    return {
+        ...mapToEntity(article),
+        ...(author && article.author_id ? {
+            author_id: mapToEntity(article.author_id),
+        } : {}),
+        ...(tags ? {
+            tags: (article.tags || []).map(mapToEntity),
+        } : {}),
+    };
 };
 
-const mapArticles = (articles) => articles.map(mapArticle);
+const populateArticleRelations = (query, AuthorModel) => query
+    .populate({ path: 'author_id', model: AuthorModel, select: 'name' })
+    .populate({ path: 'tags', model: Tag, select: 'name' });
+
+const mapArticles = (articles, options) => articles.map((article) => mapArticle(article, options));
 
 class ArticleRepository {
-    constructor(ArticleModel) {
+    constructor(ArticleModel, AuthorModel) {
         this.ArticleModel = ArticleModel;
+        this.AuthorModel = AuthorModel;
     }
 
-    findAll = async () => mapArticles(await this.ArticleModel.find()
-        .populate('author_id', 'name')
+    findAll = async () => mapArticles(await populateArticleRelations(
+        this.ArticleModel.find(),
+        this.AuthorModel
+    )
         .sort({ published: -1 })
-        .lean());
+        .lean(), { author: true, tags: true });
 
-    findBySlug  = async (slug) => mapArticle(await this.ArticleModel.findOne({ slug })
-        .populate({ path: 'author_id', select: 'name' })
-        .lean());
+    findBySlug = async (slug) => mapArticle(await populateArticleRelations(
+        this.ArticleModel.findOne({ slug }),
+        this.AuthorModel
+    ).lean(), { author: true, tags: true });
 
     findById = async (id) => mapArticle(await this.ArticleModel.findById(id).lean());
 
-    findByAuthorId = async (authorId) => mapArticles(await this.ArticleModel.find({
-        author_id: authorId,
-    }).populate({ path: 'author_id', select: 'name' }).sort({ published: -1 }).lean());
+    findByAuthorId = async (authorId) => mapArticles(await populateArticleRelations(
+        this.ArticleModel.find({ author_id: authorId }),
+        this.AuthorModel
+    ).sort({ published: -1 }).lean(), { author: true, tags: true });
 
     count = async (filter = {}) => this.ArticleModel.countDocuments(filter);
 

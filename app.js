@@ -34,7 +34,7 @@ class Application {
             new AuthorRepository(Author)
         );
         const articleService = new ArticleService(
-            new ArticleRepository(Article)
+            new ArticleRepository(Article, Author)
         );
 
         this.app.use('/api/authors', new AuthorRouter(
