@@ -55,7 +55,7 @@ class ArticleRepository {
     update = async (id, data) => mapArticle(await this.ArticleModel.findByIdAndUpdate(
         id,
         { $set: data },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
     ).lean());
 
     delete = async (id) => mapArticle(await this.ArticleModel.findByIdAndDelete(id).lean());
