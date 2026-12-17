@@ -11,14 +11,14 @@ class ArticleRepository {
         .lean());
 
     findBySlug = async (slug) => ArticleMapper.map(await this.ArticleModel.findOne({ slug })
-        .populate('author_id', 'name')
+        .populate({ path: 'author_id', select: 'name' })
         .lean());
 
     findById = async (id) => ArticleMapper.map(await this.ArticleModel.findById(id).lean());
 
     findByAuthorId = async (authorId) => ArticleMapper.mapMany(await this.ArticleModel.find({
         author_id: authorId,
-    }).populate('author_id', 'name').sort({ published: -1 }).lean());
+    }).populate({ path: 'author_id', select: 'name' }).sort({ published: -1 }).lean());
 
     count = async (filter = {}) => this.ArticleModel.countDocuments(filter);
 
