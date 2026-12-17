@@ -1,16 +1,33 @@
-const AuthorMapper = require('../mappers/AuthorMapper');
+const mongoose = require('mongoose');
+const mapToEntity = require('../utils/mapToEntity');
 
 class AuthorRepository {
     constructor(AuthorModel) {
         this.AuthorModel = AuthorModel;
     }
 
-    findAll = async () => AuthorMapper.mapMany(await this.AuthorModel.find().lean());
+    findAll = async () => (await this.AuthorModel.find().lean()).map(mapToEntity);
 
-    findById = async (id) => AuthorMapper.map(await this.AuthorModel.findById(id).populate({
-        path: 'articles',
-        select: 'name slug',
-    }).lean({ virtuals: true }));
+    findByIdWithArticles = async (id) => {
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return null;
+        }
+
+        const author = await this.AuthorModel.findById(id)
+            .populate('articles', 'name slug')
+            .lean({ virtuals: true });
+
+        if (!author) {
+            return null;
+        }
+
+        return {
+            ...mapToEntity(author),
+            articles: (author.articles || []).map(mapToEntity),
+        };
+    };
+
+    findById = async (id) => this.findByIdWithArticles(id);
 }
 
 module.exports = AuthorRepository;

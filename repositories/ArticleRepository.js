@@ -1,36 +1,59 @@
-const ArticleMapper = require('../mappers/ArticleMapper');
+const mapToEntity = require('../utils/mapToEntity');
+
+const mapArticle = (article) => {
+    if (!article) {
+        return null;
+    }
+
+    const author = article.author_id && typeof article.author_id === 'object'
+        && Object.hasOwn(article.author_id, 'name')
+        ? mapToEntity(article.author_id)
+        : null;
+    const mapped = mapToEntity({
+        ...article,
+        author_id: author ? author.id : article.author_id ? String(article.author_id) : undefined,
+    });
+
+    if (author) {
+        mapped.author = author;
+    }
+
+    return mapped;
+};
+
+const mapArticles = (articles) => articles.map(mapArticle);
 
 class ArticleRepository {
     constructor(ArticleModel) {
         this.ArticleModel = ArticleModel;
     }
 
-    findAll = async () => ArticleMapper.mapMany(await this.ArticleModel.find()
+    findAll = async () => mapArticles(await this.ArticleModel.find()
         .populate('author_id', 'name')
         .sort({ published: -1 })
         .lean());
 
-    findBySlug = async (slug) => ArticleMapper.map(await this.ArticleModel.findOne({ slug })
+    findBySlug = async (slug) => mapArticle(await this.ArticleModel.findOne({ slug })
         .populate({ path: 'author_id', select: 'name' })
         .lean());
 
-    findById = async (id) => ArticleMapper.map(await this.ArticleModel.findById(id).lean());
+    findById = async (id) => mapArticle(await this.ArticleModel.findById(id).lean());
 
-    findByAuthorId = async (authorId) => ArticleMapper.mapMany(await this.ArticleModel.find({
+    findByAuthorId = async (authorId) => mapArticles(await this.ArticleModel.find({
         author_id: authorId,
     }).populate({ path: 'author_id', select: 'name' }).sort({ published: -1 }).lean());
 
     count = async (filter = {}) => this.ArticleModel.countDocuments(filter);
 
-    create = async (data) => ArticleMapper.map(await this.ArticleModel.create(data));
+    create = async (data) => mapArticle((await this.ArticleModel.create(data)).toObject());
 
-    update = async (id, data) => ArticleMapper.map(await this.ArticleModel.findByIdAndUpdate(
+    update = async (id, data) => mapArticle(await this.ArticleModel.findByIdAndUpdate(
         id,
         { $set: data },
         { new: true, runValidators: true }
-    ));
+    ).lean());
 
-    delete = async (id) => ArticleMapper.map(await this.ArticleModel.findByIdAndDelete(id));
+    delete = async (id) => mapArticle(await this.ArticleModel.findByIdAndDelete(id).lean());
 }
 
 module.exports = ArticleRepository;

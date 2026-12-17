@@ -5,7 +5,7 @@ class AuthorService {
 
     getAllAuthors = async () => this.authorRepository.findAll();
 
-    getAuthorById = async (id) => this.authorRepository.findById(id);
+    getAuthorById = async (id) => this.authorRepository.findByIdWithArticles(id);
 }
 
 module.exports = AuthorService;
